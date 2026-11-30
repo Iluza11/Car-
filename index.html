@@ -1003,7 +1003,7 @@ async function showResults(){
   animateRings(n);
   setQuick(['Поднять бюджет до '+fmtShort(suggest),'Смягчить условия','Заново']);
  }else{
-  await say('<div class="res-head">'+ico('flag',18)+'<b>ШОРТ-ЛИСТ ГОТОВ</b><span>'+S.ranked.length+' совпадений</span></div>Из '+CARS.length+' авто под ваш запрос лучше всего подходят эти три:');
+  await say('<div class="res-head">'+ico('flag',18)+'<b>ШОРТ-ЛИСТ ГОТОВ</b><span>'+S.ranked.length+' совпадений</span></div>Из '+CARS.length+' авто под ваш запрос лучше всего подходит:');
   const n=await raw('<div class="cards">'+slice.map((e,i)=>carCard(e.car,{rank:i+1,pct:e.pct,reasons:e.reasons,i:i})).join('')+'</div>');
   animateRings(n);
   setQuick(resultQuick());
