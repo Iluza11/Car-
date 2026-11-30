@@ -1,12 +1,12 @@
 ```html
 <!DOCTYPE html>
-<!-- CarКарыч · сохраните как index.html и откройте в браузере. Интернет и API не нужны — всё работает офлайн. -->
+<!-- CarКарыч -->
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>CarКарыч — чат-бот подбора автомобиля</title>
-<meta name="description" content="CarКарыч — офлайн чат-бот подбора автомобиля: 34 авто, скоринг по 7 критериям, сравнение, каталог, отчёт. Один HTML-файл.">
+<meta name="description" content="CarКарыч — офлайн чат-бот подбора автомобиля: 34 авто, скоринг по 7 критериям, сравнение, каталог, отчёт.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23FFF6E6' stroke='%23E0D8C6'/%3E%3Cpath d='M6 20a11 11 0 0 1 20 0' stroke='%23F59E0B' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M16 20L22 12' stroke='%23E11D48' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='20' r='2.5' fill='%23A85E00'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -606,7 +606,7 @@ const KEY_LABEL={budget:'бюджет',body:'кузов',usage:'сценарий
 const ORDER=['budget','body','usage','gearbox','fuel','priority'];
 const QUESTIONS={
  budget:{text:'С чего начнём — <b>какой бюджет</b>? Жмите кнопку или пишите своими словами, например «до 1,8 млн».',opts:['До 800 тыс','До 1,5 млн','До 2,5 млн','До 4 млн','Без ограничений']},
- body:{text:'Какой <b>кузов</b> по душе?',opts:['Седан','Кроссовер','Хэтчбек','Универсал','Внедорожник','Не важно']},
+ body:{text:'Какой <b>кузов</b> вам больше по душе?',opts:['Седан','Кроссовер','Хэтчбек','Универсал','Внедорожник','Не важно']},
  usage:{text:'Для чего чаще будет использоваться?',opts:['Город','Поездки с семьей','Трасса и путешествия','Дача и бездорожье','Работа и перевозки','Не важно']},
  gearbox:{text:'<b>Коробка передач</b>?',opts:['Автомат','Механика','Не важно']},
  fuel:{text:'Что заливаем… или заряжаем? <b>Топливо</b>:',opts:['Бензин','Дизель','Гибрид','Электро','Не важно']},
@@ -856,6 +856,13 @@ ctxChips.addEventListener('click',e=>{
 
 /* ---------- скоринг ---------- */
 function scoreCar(c,a,relaxBudget){
+ /* ЖЁСТКИЕ ФИЛЬТРЫ: выбранные кузов, топливо и коробка обязаны совпадать.
+    Выбрал «Электро» — бензин, дизель и гибриды вообще не участвуют. */
+ if(a.body&&a.body!=='any'&&c.body!==a.body)return null;
+ if(a.fuel&&a.fuel!=='any'&&c.fuel!==a.fuel)return null;
+ const gt=gearType(c);
+ if(a.gearbox&&a.gearbox!=='any'&&gt!==a.gearbox)return null;
+
  const R=[];let s=0,over=0;
  const b=relaxBudget?Infinity:(a.budget===undefined?Infinity:a.budget);
  if(b===Infinity){s+=24;}
@@ -870,7 +877,7 @@ function scoreCar(c,a,relaxBudget){
   R.push({t:'Выше бюджета на '+Math.round(over*100)+'% — если есть люфт',w:4.9,warn:1});
  }
  if(a.body==='any')s+=10;
- else if(a.body===c.body){
+ else{
   s+=18;
   R.push({t:{sedan:'Классический седан — как хотели',cross:'Кроссовер: посадка выше, бордюры не страшны',hatch:'Хэтчбек — компактный и юркий',wagon:'Универсал — максимум объёма',offroad:'Настоящий внедорожник: проходимость прежде всего'}[c.body],w:3});
  }
@@ -906,13 +913,10 @@ function scoreCar(c,a,relaxBudget){
   }
  }
  s+=Math.min(24,us);
- const gt=gearType(c);
  if(a.gearbox==='any')s+=6;
- else if(a.gearbox===gt){s+=10;R.push({t:gt==='manual'?'Механика — как просили':c.gb+' — без педали сцепления',w:2.5});}
- else s-=8;
+ else{s+=10;R.push({t:gt==='manual'?'Механика — как просили':c.gb+' — без педали сцепления',w:2.5});}
  if(a.fuel==='any')s+=6;
- else if(a.fuel===c.fuel){s+=10;R.push({t:{petrol:'Бензин — привычно и просто',diesel:'Дизель — тяга и экономия',hybrid:'Гибрид — минимум заправок',ev:'Электро — тишина и дешёвый километр'}[c.fuel],w:2.5});}
- else s-=6;
+ else{s+=10;R.push({t:{petrol:'Бензин — привычно и просто',diesel:'Дизель — тяга и экономия',hybrid:'Гибрид — минимум заправок',ev:'Электро — тишина и дешёвый километр'}[c.fuel],w:2.5});}
  if(a.priority==='any')s+=(c.rel+c.comf+c.dyn+c.eco)/4*2;
  else{
   const v={reliability:c.rel,comfort:c.comf,dynamics:c.dyn,economy:c.eco}[a.priority];
@@ -920,19 +924,37 @@ function scoreCar(c,a,relaxBudget){
   if(v>=4.3)R.push({t:{reliability:'Надёжность '+v.toFixed(1)+'/5 — редко просит ремонта',comfort:'Комфорт '+v.toFixed(1)+'/5 — мягко и тихо',dynamics:'Разгон '+c.acc+' с — характер есть',economy:'Экономичность '+v.toFixed(1)+'/5 — '+useLabel(c)+' на сотню'}[a.priority],w:4});
  }
  s+=c.rel*.5;
- const pct=clamp(Math.round(s/120*100),35,98);
- return {car:c,s:s,pct:pct,over:over,reasons:R.sort((x,y)=>y.w-x.w).slice(0,3)};
+ return {car:c,s:s,over:over,reasons:R.sort((x,y)=>y.w-x.w).slice(0,3)};
+}
+/* максимум баллов, достижимый под конкретный запрос — от него считаем % */
+function maxScore(a){
+ return ((a.budget===undefined||a.budget===Infinity)?24:36)
+  +((!a.body||a.body==='any')?10:18)
+  +((!a.usage||a.usage==='any')?8:24)
+  +((!a.gearbox||a.gearbox==='any')?6:10)
+  +((!a.fuel||a.fuel==='any')?6:10)
+  +((!a.priority||a.priority==='any')?10:20)
+  +2.5;
 }
 function computeRanked(){
  const a=S.answers;
  let list=CARS.map(c=>scoreCar(c,a,false)).filter(Boolean).sort((x,y)=>y.s-x.s);
  if(list.length){S.mode='ok';}
  else{
-  S.mode='stretch';
-  list=CARS.map(c=>scoreCar(c,a,true)).filter(Boolean)
-   .map(e=>{e.over=(e.car.price-a.budget)/a.budget;return e;})
-   .sort((x,y)=>x.over-y.over||y.s-x.s);
+  list=CARS.map(c=>scoreCar(c,a,true)).filter(Boolean);
+  if(list.length&&a.budget!==undefined&&a.budget!==Infinity){
+   S.mode='stretch';
+   list.forEach(e=>{
+    e.over=(e.car.price-a.budget)/a.budget;
+    e.s=Math.max(5,e.s-e.over*40); /* чем сильнее перебор бюджета — тем ниже % */
+    e.reasons=[{t:'Выше бюджета на '+Math.round(e.over*100)+'%',w:5,warn:1}].concat(e.reasons).slice(0,3);
+   });
+   list.sort((x,y)=>x.over-y.over||y.s-x.s);
+  }else S.mode=list.length?'ok':'empty';
  }
+ const max=maxScore(a);
+ list.forEach(e=>{e.pct=clamp(Math.round(e.s/max*100),20,98);});
+ for(let i=1;i<list.length;i++)list[i].pct=Math.min(list[i].pct,list[i-1].pct); /* % никогда не растёт вниз по списку */
  S.ranked=list;S.shown=0;
 }
 
@@ -969,7 +991,11 @@ function resultQuick(){
 }
 async function showResults(){
  const slice=S.ranked.slice(0,3);S.shown=slice.length;
- if(!slice.length){await say('База пуста? Такого быть не должно — начнём заново.');setQuick(MENU);return;}
+  if(!slice.length){
+  await say('Под такие условия в базе нет ни одной машины 🤔 Слишком узкое сочетание — например, электро-внедорожников или дизельных универсалов у меня нет. Смягчим условия или поменяем бюджет?');
+  setQuick(['Смягчить условия','Изменить бюджет','Новый подбор']);
+  return;
+ }
  if(S.mode==='stretch'){
   const suggest=Math.ceil(S.ranked[0].car.price*1.06/100000)*100000;
   await say('Честно: в бюджет <b>'+fmtB(S.answers.budget)+'</b> с такими условиями ничего не влезает 🤔 Вот ближайшее сверху — либо поднимем планку, либо смягчим требования.');
@@ -1495,7 +1521,7 @@ async function showHelp(){
 /* ---------- приветствие / сброс ---------- */
 async function greet(){
  await say('Привет! Я <b>Карыч</b> — автоподборщик. Помогу выбрать машину без головной боли: шесть коротких вопросов — и шорт-лист из '+CARS.length+' авто с ценами, плюсами и минусами.');
- await say('Можно и сразу по-человечески: <span class="hint">«кроссовер до 2,5 млн, автомат, для семьи»</span> — пойму с полуслова 😉');
+ await say('Можно и так написать: <span class="hint">«кроссовер до 2,5 млн, автомат, для семьи»</span> — пойму с полуслова 😉');
  setQuick(MENU);
 }
 async function resetChat(withGreet){
